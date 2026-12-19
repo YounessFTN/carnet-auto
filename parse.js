@@ -55,46 +55,20 @@ const CarnetParse = (() => {
     }
     const d = main.querySelector('p[class*="_description"]');
     const pw = power(fiche['Potenza']);
-    // Images de la galerie : URL réellement chargée, lazy-loading et variantes srcset.
-    const photoSet = new Set();
-    const addPhoto = value => {
-      if (!value || typeof value !== 'string') return;
-      const raw = value.trim().split(/\\s+/)[0];
-      if (!raw || raw.startsWith('data:') || raw.startsWith('blob:')) return;
-      try {
-        const u = new URL(raw, location.href);
-        if (u.protocol !== 'https:') return;
-        // Les photos d'annonces Subito sont servies par son CDN.
-        if (/images\\.sbito\\.it$/i.test(u.hostname)) {
-          u.hash = '';
-          photoSet.add(u.href);
-        }
-      } catch { /* URL non exploitable */ }
-    };
-    for (const img of main.querySelectorAll('img')) {
-      addPhoto(img.currentSrc);
-      addPhoto(img.src);
-      addPhoto(img.getAttribute('data-src'));
-      addPhoto(img.getAttribute('data-original'));
-      for (const candidate of (img.getAttribute('srcset') || '').split(',')) addPhoto(candidate.trim().split(/\\s+/)[0]);
-    }
-    for (const source of main.querySelectorAll('picture source[srcset]')) {
-      for (const candidate of source.getAttribute('srcset').split(',')) addPhoto(candidate.trim().split(/\\s+/)[0]);
-    }
-    const ldImages = Array.isArray(ld?.image) ? ld.image : ld?.image ? [ld.image] : [];
-    ldImages.forEach(addPhoto);
-    const photos = [...photoSet];
+    // Photos de cette annonce seulement : la page contient aussi des logos, des publicités et les photos d'autres annonces.
+    const photos = [...new Set([].concat(ld?.image || []).filter(u => typeof u === 'string' && u.startsWith('https://images.sbito.it/')).map(u => u.split('?')[0]))];
+    const gallery = photos.length ? { photos, nb_photos: photos.length } : {};
     return {
       ad: clean({
         id, url: href.split(/[?#]/)[0], description: mask(d?.innerText || d?.textContent || ld?.description),
-        fiche_technique: fiche, equipements, photos, nb_photos: photos.length, complete_le: new Date().toISOString()
+        fiche_technique: fiche, equipements, ...gallery, complete_le: new Date().toISOString()
       }),
       // Ces valeurs ne servent que si l'annonce n'a pas déjà été lue dans une liste.
       fallback: clean({
         titre: txt(doc.querySelector('h1')) || ld?.name, prix_eur: num(ld?.offers?.price), marque: fiche.Marca, modele: fiche.Modello, version: fiche.Versione,
         km: num(fiche.Chilometri), annee: num(String(fiche.Immatricolazione || '').match(/\d{4}/)?.[0]), immatriculation: fiche.Immatricolazione,
         carburant: fiche.Carburante, boite: fiche.Cambio, puissance_kw: pw[0], puissance_cv: pw[1], emissions: fiche['Classe Emissioni'],
-        carrosserie: fiche.Carrozzeria, photos
+        carrosserie: fiche.Carrozzeria
       })
     };
   }
