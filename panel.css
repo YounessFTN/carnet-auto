@@ -30,7 +30,7 @@ main{padding:16px;display:grid;gap:16px}main>*{min-width:0}
 .car{position:absolute;bottom:8px;left:calc(var(--p)*(100% - 54px));transition:left 1.1s var(--ease);line-height:0}
 .wheel{transform-origin:16px 23px}.wheel.w2{transform-origin:49px 23px}.road.move .wheel{animation:spin .35s linear 3}.road.move .car svg{animation:bump .28s ease-in-out 4}
 .pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(36px,1fr));gap:6px;max-height:172px;overflow:auto;padding:3px}
-#pagesBox{display:grid;gap:12px}
+#pagesBox,#crawlBox{display:grid;gap:12px}
 .pages button{height:36px;border-radius:10px;border:1px solid var(--line);font-weight:600;font-size:14px;font-variant-numeric:tabular-nums;transition:background .3s,color .3s,transform .2s}
 .pages button:hover{border-color:var(--blue);color:var(--blue);transform:translateY(-1px)}
 .pages .read{background:var(--blue);border-color:var(--blue);color:#fff}.pages .read:hover{color:#fff;background:var(--blue-d)}.pages .new{animation:pop .55s var(--ease)}

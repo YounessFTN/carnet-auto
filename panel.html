@@ -16,7 +16,10 @@
     </div>
     <div id="pagesBox"><div class="row"><h2 data-t="pages">Pages de résultats</h2><span id="pagesCount" class="muted"></span></div>
       <div class="pages" id="pages"></div>
-      <button class="primary wide" id="nextPage">Ouvrir la page suivante</button></div>
+      <button class="outline wide" id="nextPage">Ouvrir la page suivante</button></div>
+    <div id="crawlBox"><button class="primary wide" id="startCrawl" data-t="startCrawl">Tout scraper (pages + fiches)</button>
+      <button class="danger wide" id="stopCrawl" data-t="stopCrawl" hidden>Arrêter le parcours</button>
+      <p class="muted" id="crawlStatus" role="status"></p></div>
   </section>
 
   <section class="stats" id="stats">

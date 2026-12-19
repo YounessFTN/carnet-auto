@@ -3,11 +3,13 @@ let nf; const eur = n => nf.format(n) + ' €';
 // Langue choisie dans le panneau, sinon celle du navigateur : français s'il est en français, italien dans les autres cas.
 let lang = (navigator.language || '').toLowerCase().startsWith('fr') ? 'fr' : 'it', T = CarnetI18n[lang];
 const isDefaultQ = q => !q.trim() || Object.values(CarnetI18n).some(l => l.defaultQ === q.trim());
-let ads = {}, searches = {}, scope = null, follow = true, filter = 'all', limit = 30, shown = 0, seenPages = null, countAnim;
+let ads = {}, searches = {}, crawl = null, crawlStatus = null, scope = null, follow = true, filter = 'all', limit = 30, shown = 0, seenPages = null, countAnim;
 
 async function load() {
   const all = await store.get(null); ads = {}; searches = {};
   for (const [k, v] of Object.entries(all)) { if (k.startsWith('ad:')) ads[k.slice(3)] = v; else if (k.startsWith('search:')) searches[v.key] = v; }
+  crawl = all.crawl?.active && all.crawlStop !== all.crawl.id ? all.crawl : null;
+  crawlStatus = all.crawl?.active && !crawl ? { k: 'stopped' } : all.crawlStatus;
   return all;
 }
 const search = () => searches[scope];
@@ -53,7 +55,11 @@ function render() {
   if (old !== String(p)) { road.classList.remove('move'); void road.offsetWidth; road.classList.add('move'); }
   const mp = median(list.map(a => a.prix_eur)), mk = median(list.map(a => a.km));
   $('sPrice').textContent = mp == null ? '–' : eur(mp); $('sKm').textContent = mk == null ? '–' : nf.format(mk); $('sFull').textContent = list.length ? `${full}/${list.length}` : '–';
-  renderList(); size();
+  renderCrawl(); renderList(); size();
+}
+function renderCrawl(st = crawlStatus) {
+  $('startCrawl').hidden = !!crawl; $('stopCrawl').hidden = !crawl;
+  $('crawlStatus').textContent = T.crawl[st?.k]?.(st) || T.crawl.idle();
 }
 function renderList() {
   const q = $('q').value.trim().toLowerCase();
@@ -76,7 +82,7 @@ function size() {
   for (const b of [$('copy'), ...document.querySelectorAll('[data-x]')]) b.disabled = !n;
 }
 function notice(tag, text, on = true) { const n = $('notice'); $('noticeTag').textContent = tag; $('noticeText').textContent = text; n.classList.toggle('on', on); n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop'); }
-function say(e) { if (!e) return; lastNotice = () => say(e); if (e.kind === 'detail') notice(...T.detail(ads[e.id]?.titre)); else notice(...T.page(e.page, e.added, e.read)); }
+function say(e) { if (!e) return; lastNotice = () => say(e); if (e.kind === 'crawl') notice(T.crawlTag, T.crawl[e.k](e)); else if (e.kind === 'detail') notice(...T.detail(ads[e.id]?.titre)); else notice(...T.page(e.page, e.added, e.read)); }
 
 $('copy').onclick = async () => { const b = $('copy'); try { await navigator.clipboard.writeText(aiText()); b.textContent = T.copied; b.classList.add('ok'); } catch { b.textContent = T.copyFailed; } setTimeout(() => { b.textContent = T.ui.copy; b.classList.remove('ok'); }, 2500); };
 document.querySelectorAll('[data-x]').forEach(b => b.onclick = () => {
@@ -84,6 +90,13 @@ document.querySelectorAll('[data-x]').forEach(b => b.onclick = () => {
   const a = el('a'); a.href = URL.createObjectURL(new Blob([body], { type: { md: 'text/markdown', csv: 'text/csv', json: 'application/json' }[x] + ';charset=utf-8' }));
   a.download = `carnet-auto-${new Date().toISOString().slice(0, 10)}.${x}`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 });
+$('startCrawl').onclick = async () => {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (!tab?.url?.startsWith('https://www.subito.it/annunci-')) return renderCrawl({ k: 'notResults' });
+  // Sans réponse, la page était ouverte avant l'installation : il faut la recharger.
+  try { await chrome.tabs.sendMessage(tab.id, { type: 'carnet-auto:start' }); follow = true; } catch { renderCrawl({ k: 'reload' }); }
+};
+$('stopCrawl').onclick = () => crawl && store.set({ crawlStop: crawl.id });
 $('scope').onchange = e => { scope = e.target.value; follow = scope !== '*'; limit = 30; render(); };
 $('q').oninput = () => { limit = 30; renderList(); };
 document.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { filter = b.dataset.f; limit = 30; document.querySelectorAll('[data-f]').forEach(x => x.setAttribute('aria-pressed', x === b)); renderList(); });
