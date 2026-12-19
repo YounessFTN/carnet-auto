@@ -3,43 +3,44 @@
 <body>
 <div class="notice" id="notice" role="status"><b id="noticeTag">PRÊT</b><span id="noticeText">Ouvrez une page de résultats sur Subito.it</span></div>
 <header><img src="icons/48.png" alt="" width="32" height="32"><h1>Carnet Auto</h1>
-  <button class="ghost" id="clear">Vider</button></header>
+  <div class="lang" role="group" data-aria="langGroup" aria-label="Langue"><button data-lang="it" lang="it" title="Italiano" aria-pressed="false">IT</button><button data-lang="fr" lang="fr" title="Français" aria-pressed="true">FR</button></div>
+  <button class="ghost" id="clear" data-t="clear">Vider</button></header>
 <main>
   <section class="card" id="hero">
-    <label class="sr" for="scope">Recherche affichée</label>
+    <label class="sr" for="scope" data-t="scope">Recherche affichée</label>
     <div class="pill select"><select id="scope"></select></div>
     <p class="count"><strong id="count">0</strong><span id="countOf">annonce enregistrée</span></p>
-    <div class="road" id="road" role="progressbar" aria-label="Pages lues" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <div class="road" id="road" role="progressbar" data-aria="road" aria-label="Pages lues" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
       <div class="lane"></div><div class="done"></div>
       <div class="car"><svg viewBox="0 0 64 30" width="54" height="25" aria-hidden="true"><path fill="#f9423a" d="M3 21v-5c0-2 1-3 3-3.500l9-1.500 7-7c1-1 2-1.500 4-1.500h13c2 0 3 .500 4.500 1.700L52 11l7 1.500c2 .500 3 2 3 4V21c0 1-.700 2-2 2H5c-1.300 0-2-1-2-2z"/><path fill="#e9eeff" d="M20 11l5-5c.500-.500 1-.700 2-.700h4V11zM34 5.300h5c1 0 2 .300 2.700 1L47 11H34z"/><g class="wheel"><circle cx="16" cy="23" r="5.500" fill="#3c4858"/><path stroke="#fff" stroke-width="1.500" d="M16 20.500v5M13.500 23h5"/></g><g class="wheel w2"><circle cx="49" cy="23" r="5.500" fill="#3c4858"/><path stroke="#fff" stroke-width="1.500" d="M49 20.500v5M46.500 23h5"/></g></svg></div>
     </div>
-    <div id="pagesBox"><div class="row"><h2>Pages de résultats</h2><span id="pagesCount" class="muted"></span></div>
+    <div id="pagesBox"><div class="row"><h2 data-t="pages">Pages de résultats</h2><span id="pagesCount" class="muted"></span></div>
       <div class="pages" id="pages"></div>
       <button class="primary wide" id="nextPage">Ouvrir la page suivante</button></div>
   </section>
 
   <section class="stats" id="stats">
-    <div><span>Prix médian</span><b id="sPrice">–</b></div><div><span>Km médian</span><b id="sKm">–</b></div><div><span>Fiches complètes</span><b id="sFull">–</b></div>
+    <div><span data-t="medPrice">Prix médian</span><b id="sPrice">–</b></div><div><span data-t="medKm">Km médian</span><b id="sKm">–</b></div><div><span data-t="fullCount">Fiches complètes</span><b id="sFull">–</b></div>
   </section>
 
   <section class="card">
-    <h2>Préparer pour l'IA</h2>
-    <label for="question">Votre question</label>
+    <h2 data-t="prepare">Préparer pour l'IA</h2>
+    <label for="question" data-t="question">Votre question</label>
     <textarea id="question" rows="4"></textarea>
-    <label class="switch"><input type="checkbox" id="desc" checked><i></i><span>Inclure les descriptions</span></label>
-    <button class="primary wide" id="copy">Copier pour l'IA</button>
+    <label class="switch"><input type="checkbox" id="desc" checked><i></i><span data-t="desc">Inclure les descriptions</span></label>
+    <button class="primary wide" id="copy" data-t="copy">Copier pour l'IA</button>
     <p class="muted" id="size"></p>
-    <div class="three"><button class="outline" data-x="md">Texte IA</button><button class="outline" data-x="csv">CSV Excel</button><button class="outline" data-x="json">JSON</button></div>
+    <div class="three"><button class="outline" data-x="md" data-t="aiText">Texte IA</button><button class="outline" data-x="csv" data-t="csv">CSV Excel</button><button class="outline" data-x="json">JSON</button></div>
   </section>
 
   <section class="card" id="listCard">
-    <div class="row"><h2>Annonces</h2><button class="link" id="nextAd">Ouvrir la prochaine fiche</button></div>
-    <div class="pill search"><input id="q" type="search" placeholder="Marque, modèle, ville" aria-label="Chercher dans les annonces"></div>
-    <div class="tabs" role="group" aria-label="Filtrer"><button data-f="all" aria-pressed="true">Toutes</button><button data-f="todo" aria-pressed="false">À compléter</button><button data-f="full" aria-pressed="false">Complètes</button></div>
-    <div id="list"></div><button class="outline wide" id="more" hidden>Afficher plus</button>
+    <div class="row"><h2 data-t="ads">Annonces</h2><button class="link" id="nextAd" data-t="nextAd">Ouvrir la prochaine fiche</button></div>
+    <div class="pill search"><input id="q" type="search" data-ph="searchPh" data-aria="searchAria" placeholder="Marque, modèle, ville" aria-label="Chercher dans les annonces"></div>
+    <div class="tabs" role="group" data-aria="filter" aria-label="Filtrer"><button data-f="all" aria-pressed="true" data-t="all">Toutes</button><button data-f="todo" aria-pressed="false" data-t="todo">À compléter</button><button data-f="full" aria-pressed="false" data-t="full">Complètes</button></div>
+    <div id="list"></div><button class="outline wide" id="more" data-t="more" hidden>Afficher plus</button>
   </section>
-  <p class="foot">Outil personnel, non affilié à Subito. Les données restent dans ce navigateur.</p>
+  <p class="foot" data-t="foot">Outil personnel, non affilié à Subito. Les données restent dans ce navigateur.</p>
 </main>
-<dialog id="dlg"><h2>Vider le carnet ?</h2><p>Toutes les annonces enregistrées seront supprimées de ce navigateur.</p><form method="dialog" class="three"><button class="outline" value="no">Garder</button><button class="danger" value="yes">Tout supprimer</button></form></dialog>
-<script src="export.js"></script><script src="panel.js"></script>
+<dialog id="dlg"><h2 data-t="dlgTitle">Vider le carnet ?</h2><p data-t="dlgText">Toutes les annonces enregistrées seront supprimées de ce navigateur.</p><form method="dialog" class="three"><button class="outline" value="no" data-t="keep">Garder</button><button class="danger" value="yes" data-t="erase">Tout supprimer</button></form></dialog>
+<script src="i18n.js"></script><script src="export.js"></script><script src="panel.js"></script>
 </body></html>

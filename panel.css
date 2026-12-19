@@ -13,7 +13,8 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;bo
 .notice.on{background:var(--blue-l);color:var(--blue-d)}.notice.on b{background:var(--blue)}
 .notice.pop b{animation:pop .5s var(--ease)}.notice.pop span{animation:slide .45s var(--ease)}
 header{display:flex;align-items:center;gap:10px;padding:12px 16px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
-header .ghost{margin-left:auto;color:var(--mute);font-weight:600;font-size:14px;padding:6px 10px;border-radius:16px}.ghost:hover{background:var(--bg);color:var(--ink)}
+.lang{margin-left:auto;display:flex;border:1px solid var(--line);border-radius:16px;padding:2px}.lang button{font-size:12px;font-weight:700;color:var(--mute);border-radius:14px;padding:3px 9px;transition:background .2s,color .2s}.lang button:hover{color:var(--ink)}.lang [aria-pressed=true]{background:var(--blue-l);color:var(--blue-d)}
+header .ghost{color:var(--mute);font-weight:600;font-size:14px;padding:6px 10px;border-radius:16px}.ghost:hover{background:var(--bg);color:var(--ink)}
 main{padding:16px;display:grid;gap:16px}main>*{min-width:0}
 .card{background:#fff;border-radius:20px;padding:16px;box-shadow:0 1px 6px rgba(60,72,88,.12);display:grid;gap:12px;animation:rise .5s var(--ease) both}
 .card>*{min-width:0}

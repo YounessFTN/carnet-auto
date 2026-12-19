@@ -1,6 +1,8 @@
 const $ = id => document.getElementById(id), store = chrome.storage.local;
-const nf = new Intl.NumberFormat('fr-FR'), eur = n => nf.format(n) + ' €';
-const DEFAULT_Q = "Analyse ces voitures d'occasion. Classe les 10 meilleures affaires en comparant prix, kilométrage, année et puissance aux modèles similaires de la liste. Pour chacune, indique les points forts, les risques mentionnés dans la description et les questions à poser au vendeur. Signale aussi les annonces suspectes.";
+let nf; const eur = n => nf.format(n) + ' €';
+// Langue choisie dans le panneau, sinon celle du navigateur : français s'il est en français, italien dans les autres cas.
+let lang = (navigator.language || '').toLowerCase().startsWith('fr') ? 'fr' : 'it', T = CarnetI18n[lang];
+const isDefaultQ = q => !q.trim() || Object.values(CarnetI18n).some(l => l.defaultQ === q.trim());
 let ads = {}, searches = {}, scope = null, follow = true, filter = 'all', limit = 30, shown = 0, seenPages = null, countAnim;
 
 async function load() {
@@ -29,10 +31,10 @@ function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.
 
 function render() {
   const s = search(), list = scoped(), full = list.filter(a => a.complete_le).length;
-  $('scope').replaceChildren(...Object.values(searches).sort((a, b) => b.at - a.at).map(x => new Option(x.titre, x.key)), new Option('Toutes les annonces enregistrées', '*'));
+  $('scope').replaceChildren(...Object.values(searches).sort((a, b) => b.at - a.at).map(x => new Option(x.titre, x.key)), new Option(T.allSaved, '*'));
   $('scope').value = s ? scope : '*';
   countTo(list.length);
-  $('countOf').textContent = s?.total ? `sur ${nf.format(s.total)} annonces` : list.length > 1 ? 'annonces enregistrées' : 'annonce enregistrée';
+  $('countOf').textContent = T.countOf(list.length, s?.total ? nf.format(s.total) : null);
   $('pagesBox').hidden = !s;
   let p = 0;
   if (s) {
@@ -40,12 +42,12 @@ function render() {
     const before = seenPages?.key === s.key ? seenPages.set : new Set(Object.keys(s.pages));
     $('pages').replaceChildren(...Array.from({ length: tp }, (_, i) => {
       const n = i + 1, done = !!s.pages[n], b = el('button', done ? 'read' + (before.has(String(n)) ? '' : ' new') : '', n);
-      b.setAttribute('aria-label', `Page ${n}, ${done ? 'enregistrée' : 'à ouvrir'}`); b.onclick = () => open(pageUrl(n)); return b;
+      b.setAttribute('aria-label', T.pageAria(n, done)); b.onclick = () => open(pageUrl(n)); return b;
     }));
     seenPages = { key: s.key, set: new Set(Object.keys(s.pages)) };
-    $('pagesCount').textContent = `${read} sur ${tp}`;
+    $('pagesCount').textContent = T.pagesCount(read, tp);
     const next = Array.from({ length: tp }, (_, i) => i + 1).find(n => !s.pages[n]);
-    $('nextPage').disabled = !next; $('nextPage').textContent = next ? `Ouvrir la page ${next}` : 'Toutes les pages sont enregistrées'; $('nextPage').onclick = () => next && open(pageUrl(next));
+    $('nextPage').disabled = !next; $('nextPage').textContent = T.nextPage(next); $('nextPage').onclick = () => next && open(pageUrl(next));
   } else p = list.length ? full / list.length : 0;
   const road = $('road'), old = road.style.getPropertyValue('--p'); road.style.setProperty('--p', p); road.setAttribute('aria-valuenow', Math.round(p * 100));
   if (old !== String(p)) { road.classList.remove('move'); void road.offsetWidth; road.classList.add('move'); }
@@ -60,25 +62,25 @@ function renderList() {
   $('list').replaceChildren(...rows.slice(0, limit).map((a, i) => {
     const b = el('button', 'ad'); b.style.setProperty('--i', Math.min(i, 12)); b.onclick = () => open(a.url);
     const ph = el('span', 'ph'); if (a.photos?.[0]?.startsWith('https://images.sbito.it/')) { const im = el('img'); im.loading = 'lazy'; im.alt = ''; im.src = a.photos[0].split('?')[0] + '?rule=large-fixed-card-2x-auto'; im.onerror = () => im.remove(); ph.append(im); }
-    const d = el('span'); d.append(el('span', 't', a.titre || a.id)); const l = el('span'); l.append(el('span', 'p', a.prix_eur != null ? eur(a.prix_eur) : 'Prix non indiqué'), el('span', a.complete_le ? 'tag full' : 'tag', a.complete_le ? 'Fiche complète' : 'Résumé'));
+    const d = el('span'); d.append(el('span', 't', a.titre || a.id)); const l = el('span'); l.append(el('span', 'p', a.prix_eur != null ? eur(a.prix_eur) : T.noPrice), el('span', a.complete_le ? 'tag full' : 'tag', a.complete_le ? T.tagFull : T.tagShort));
     d.append(l, el('span', 'm', [a.annee, a.km != null && nf.format(a.km) + ' km', a.carburant, a.commune].filter(Boolean).join(' · '))); b.append(ph, d); return b;
   }));
-  if (!rows.length) $('list').append(el('p', 'empty', Object.keys(ads).length ? 'Aucune annonce ne correspond à ce filtre.' : 'Ouvrez une page de résultats sur Subito.it : ses annonces apparaîtront ici.'));
+  if (!rows.length) $('list').append(el('p', 'empty', Object.keys(ads).length ? T.noMatch : T.empty));
   $('more').hidden = rows.length <= limit;
   const todo = rows.find(a => !a.complete_le); $('nextAd').disabled = !todo; $('nextAd').onclick = () => todo && open(todo.url);
 }
-const aiText = () => CarnetExport.ai(scoped(), { question: $('question').value || DEFAULT_Q, desc: $('desc').checked, source: search()?.titre });
+const aiText = () => CarnetExport.ai(scoped(), { question: $('question').value || T.defaultQ, t: T, desc: $('desc').checked, source: search()?.titre });
 function size() {
   const n = scoped().length, t = n ? Math.round(aiText().length / 3.5 / 1000) : 0;
-  $('size').textContent = !n ? 'Enregistrez au moins une page pour activer les exports.' : `Environ ${nf.format(Math.max(1, t))} 000 tokens.` + (t > 150 ? " C'est long pour beaucoup d'IA : retirez les descriptions ou joignez le CSV." : '');
+  $('size').textContent = !n ? T.sizeNone : T.size(nf.format(Math.max(1, t) * 1000)) + (t > 150 ? T.sizeLong : '');
   for (const b of [$('copy'), ...document.querySelectorAll('[data-x]')]) b.disabled = !n;
 }
 function notice(tag, text, on = true) { const n = $('notice'); $('noticeTag').textContent = tag; $('noticeText').textContent = text; n.classList.toggle('on', on); n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop'); }
-function say(e) { if (!e) return; if (e.kind === 'detail') notice('FICHE', `${ads[e.id]?.titre || 'Annonce'} : fiche complète enregistrée`); else notice(`PAGE ${e.page}`, e.added ? `${e.added} nouvelle${e.added > 1 ? 's' : ''} annonce${e.added > 1 ? 's' : ''}` : `${e.read} annonces déjà connues, mises à jour`); }
+function say(e) { if (!e) return; lastNotice = () => say(e); if (e.kind === 'detail') notice(...T.detail(ads[e.id]?.titre)); else notice(...T.page(e.page, e.added, e.read)); }
 
-$('copy').onclick = async () => { const b = $('copy'); try { await navigator.clipboard.writeText(aiText()); b.textContent = 'Copié, collez dans votre IA'; b.classList.add('ok'); } catch { b.textContent = 'Copie refusée, utilisez « Texte IA »'; } setTimeout(() => { b.textContent = "Copier pour l'IA"; b.classList.remove('ok'); }, 2500); };
+$('copy').onclick = async () => { const b = $('copy'); try { await navigator.clipboard.writeText(aiText()); b.textContent = T.copied; b.classList.add('ok'); } catch { b.textContent = T.copyFailed; } setTimeout(() => { b.textContent = T.ui.copy; b.classList.remove('ok'); }, 2500); };
 document.querySelectorAll('[data-x]').forEach(b => b.onclick = () => {
-  const x = b.dataset.x, body = x === 'md' ? aiText() : CarnetExport[x](scoped());
+  const x = b.dataset.x, body = x === 'md' ? aiText() : CarnetExport[x](scoped(), T);
   const a = el('a'); a.href = URL.createObjectURL(new Blob([body], { type: { md: 'text/markdown', csv: 'text/csv', json: 'application/json' }[x] + ';charset=utf-8' }));
   a.download = `carnet-auto-${new Date().toISOString().slice(0, 10)}.${x}`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 });
@@ -89,7 +91,22 @@ $('more').onclick = () => { limit += 30; renderList(); };
 $('desc').onchange = () => { size(); store.set({ 'pref:desc': $('desc').checked }); };
 $('question').onchange = () => { size(); store.set({ 'pref:question': $('question').value }); };
 $('clear').onclick = () => $('dlg').showModal();
-$('dlg').onclose = async () => { if ($('dlg').returnValue !== 'yes') return; scope = '*'; follow = true; $('dlg').returnValue = ''; const all = await store.get(null); await store.remove(Object.keys(all).filter(k => !k.startsWith('pref:'))); notice('VIDE', 'Le carnet est vide', false); };
+$('dlg').onclose = async () => { if ($('dlg').returnValue !== 'yes') return; scope = '*'; follow = true; $('dlg').returnValue = ''; const all = await store.get(null); await store.remove(Object.keys(all).filter(k => !k.startsWith('pref:'))); lastNotice = () => notice(...T.emptied, false); lastNotice(); };
+
+// Change la langue de toute l'interface ; une question personnalisée n'est jamais remplacée.
+let lastNotice = () => { $('noticeTag').textContent = T.ready[0]; $('noticeText').textContent = T.ready[1]; };
+function setLang(l) {
+  lang = CarnetI18n[l] ? l : lang; T = CarnetI18n[lang]; nf = new Intl.NumberFormat(T.locale, { useGrouping: 'always' });
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-t]').forEach(e => e.textContent = T.ui[e.dataset.t]);
+  document.querySelectorAll('[data-aria]').forEach(e => e.setAttribute('aria-label', T.ui[e.dataset.aria]));
+  document.querySelectorAll('[data-ph]').forEach(e => e.placeholder = T.ui[e.dataset.ph]);
+  document.querySelectorAll('[data-lang]').forEach(e => e.setAttribute('aria-pressed', e.dataset.lang === lang));
+  if (isDefaultQ($('question').value)) $('question').value = T.defaultQ;
+  lastNotice();
+}
+document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { if (b.dataset.lang === lang) return; setLang(b.dataset.lang); store.set({ 'pref:lang': lang }); render(); });
+setLang(lang);
 
 let t;
 store.onChanged.addListener(c => {
@@ -100,4 +117,4 @@ store.onChanged.addListener(c => {
   t = setTimeout(async () => { await load(); render(); say(pending); pending = null; }, 120);
 });
 let pending = null;
-load().then(all => { scope = all.current || '*'; $('question').value = all['pref:question'] || DEFAULT_Q; $('desc').checked = all['pref:desc'] !== false; render(); });
+load().then(all => { scope = all.current || '*'; $('question').value = all['pref:question'] || ''; setLang(all['pref:lang']); $('desc').checked = all['pref:desc'] !== false; render(); });

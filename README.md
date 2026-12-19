@@ -4,7 +4,10 @@ Estensione per Chrome che salva gli annunci delle pagine di [Subito.it](https://
 
 È pensata per chi cerca un'auto usata: sfogli i risultati come sempre, l'estensione raccoglie prezzo, chilometri, anno e caratteristiche, e alla fine hai un elenco pulito da confrontare.
 
-> Strumento personale, non affiliato a Subito. L'interfaccia è in francese.
+> Strumento personale, non affiliato a Subito. Interfaccia in italiano e in francese.
+
+<p align="center"><img src="docs/pannello.png" width="380" alt="Pannello laterale di Carnet Auto con pagine lette, prezzo mediano e testo per l'IA"></p>
+<p align="center"><sub>Annunci di esempio.</sub></p>
 
 ## Cosa fa
 
@@ -32,11 +35,15 @@ Non spostare né eliminare la cartella dopo l'installazione: Chrome carica l'est
 
 1. Clicca sull'icona per aprire il pannello laterale.
 2. Fai una ricerca di auto su Subito.it. Gli annunci della pagina compaiono nel pannello.
-3. Apri le altre pagine dal pannello, una alla volta.
+3. Apri le altre pagine con **Apri la pagina…**, una alla volta.
 4. Apri gli annunci più interessanti per completarne la scheda.
-5. Scrivi la tua domanda, copia il testo e incollalo nella tua IA, oppure esporta il file.
+5. Scrivi la tua domanda, clicca su **Copia per l'IA** e incolla il testo nella tua IA, oppure esporta il file.
 
 Se Subito.it era già aperto al momento dell'installazione, ricarica la pagina.
+
+### Lingua
+
+Il pannello si apre in francese se il browser è in francese, altrimenti in italiano. Puoi cambiare lingua in qualsiasi momento con **IT / FR** in alto: la scelta viene ricordata e vale anche per i nomi delle colonne nelle esportazioni. I testi degli annunci restano in originale.
 
 ## Dati e privacy
 
@@ -46,7 +53,7 @@ Se Subito.it era già aperto al momento dell'installazione, ricarica la pagina.
 - Il nome dei venditori privati non viene salvato. Per i professionisti si conserva il nome del negozio.
 - Il testo arriva a un'IA solo se sei tu a incollarlo.
 
-Puoi cancellare tutto in qualsiasi momento dal pulsante in alto nel pannello.
+Puoi cancellare tutto in qualsiasi momento con **Svuota**, in alto nel pannello.
 
 ### Permessi richiesti
 
@@ -66,6 +73,7 @@ JavaScript puro, senza dipendenze né fase di compilazione.
 | `content.js` | Riceve gli annunci e li salva |
 | `parse.js` | Trasforma i dati in schede ordinate e nasconde i contatti |
 | `export.js` | Genera testo per IA, CSV e JSON |
+| `i18n.js`, `_locales/` | Testi in italiano e in francese |
 | `panel.html`, `panel.css`, `panel.js` | Pannello laterale |
 
 ## Limiti
