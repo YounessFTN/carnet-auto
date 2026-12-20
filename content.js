@@ -138,7 +138,10 @@
       const r = P.fromDetail(document, location.href);
       const sig = r && JSON.stringify([r.ad.id, r.ad.fiche_technique, r.ad.equipements, r.ad.description]);
       if (r && sig !== detailSig) { detailSig = sig; serial(async () => { await saveAds([r]); await event({ kind: 'detail', id: r.ad.id }); if ((await getCrawl())?.currentDetail === r.ad.id) later(() => detailRead(r.ad.id)); }); }
-    } else window.postMessage({ type: 'carnet-auto:ask' }, location.origin);
+    } else {
+      const w = where();
+      window.postMessage({ type: 'carnet-auto:ask', known: w.key + '#' + w.page === lastKey ? lastSig : '' }, location.origin);
+    }
   }
   function schedule(ms = 500) { timer ??= setTimeout(() => { timer = null; scan(); }, ms); }
   const observer = new MutationObserver(() => schedule());

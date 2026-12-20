@@ -36,6 +36,8 @@
     let payload = null;
     try {
       const r = findList();
+      // Liste déjà enregistrée : inutile de la copier et de la renvoyer.
+      if (r && e.data.known && r.list.map(x => x?.item || x).filter(a => a?.urls?.default && a.features).map(a => a.urls.default).join() === e.data.known) return;
       if (r) payload = {
         total: r.items?.total ?? null, totalPages: r.items?.totalPages ?? null, loading: !!r.items?.loading,
         ads: JSON.parse(JSON.stringify(r.list.map(slim).filter(Boolean)))

@@ -15,19 +15,32 @@ const CarnetExport = (() => {
     return '\ufeff' + [head.join(';'), ...rows].join('\r\n');
   }
   const json = (ads, t) => JSON.stringify(ads.map(a => Object.fromEntries(Object.entries(a).map(([k, v]) => [name(t, k), value(t, k, v)]))), null, 2);
-  function ai(ads, { question, desc = true, source = '', t }) {
-    const skip = new Set(['id', 'titre', 'nb_photos']);
-    const blocks = ads.map((a, i) => {
-      const l = [`### ${i + 1}. ${a.titre || a.id}`, COLS.filter(c => !skip.has(c) && a[c] != null).map(c => `${name(t, c)}=${value(t, c, a[c])}`).join(' | ')];
-      const known = new Set(COLS.map(c => String(a[c] ?? '').toLowerCase()));
-      const extra = Object.fromEntries(Object.entries(a.fiche_technique || {}).filter(([, v]) => !known.has(String(v).toLowerCase())));
-      if (Object.keys(extra).length) l.push(t.out.sheet + flat(extra));
-      if (a.equipements?.length) l.push(t.out.equipment + a.equipements.join(', '));
-      if (desc && a.description) l.push(t.out.description + value(t, 'description', a.description).replace(/\s*\n\s*/g, ' / '));
-      return l.join('\n');
-    });
-    return `${question.trim()}\n\n${t.out.intro(source, ads.length, new Date().toLocaleDateString(t.locale))}\n\n${blocks.join('\n\n')}\n`;
+  const SKIP = new Set(['id', 'titre', 'nb_photos']);
+  function block(a, t, desc) {
+    const l = [a.titre || a.id, COLS.filter(c => !SKIP.has(c) && a[c] != null).map(c => `${name(t, c)}=${value(t, c, a[c])}`).join(' | ')];
+    const known = new Set(COLS.map(c => String(a[c] ?? '').toLowerCase()));
+    const extra = Object.fromEntries(Object.entries(a.fiche_technique || {}).filter(([, v]) => !known.has(String(v).toLowerCase())));
+    if (Object.keys(extra).length) l.push(t.out.sheet + flat(extra));
+    if (a.equipements?.length) l.push(t.out.equipment + a.equipements.join(', '));
+    if (desc && a.description) l.push(t.out.description + value(t, 'description', a.description).replace(/\s*\n\s*/g, ' / '));
+    return l.join('\n');
   }
-  return { csv, json, ai };
+  const head = (n, question, source, t) => `${question.trim()}\n\n${t.out.intro(source, n, new Date().toLocaleDateString(t.locale))}\n\n`;
+  function ai(ads, { question, desc = true, source = '', t }) {
+    const blocks = ads.map((a, i) => `### ${i + 1}. ${block(a, t, desc)}`);
+    return `${head(ads.length, question, source, t)}${blocks.join('\n\n')}\n`;
+  }
+  // Longueur exacte de ai(), sans reconstruire les textes : celle de chaque annonce est gardée tant que l'annonce ne change pas.
+  const lengths = new WeakMap();
+  function aiLength(ads, { question, desc = true, source = '', t }) {
+    let n = head(ads.length, question, source, t).length + 1 + 2 * Math.max(0, ads.length - 1);
+    ads.forEach((a, i) => {
+      let c = lengths.get(a);
+      if (!c || c.t !== t || c.desc !== desc) lengths.set(a, c = { t, desc, n: block(a, t, desc).length });
+      n += c.n + 6 + String(i + 1).length;
+    });
+    return n;
+  }
+  return { csv, json, ai, aiLength };
 })();
 if (typeof module !== 'undefined') module.exports = CarnetExport;

@@ -87,6 +87,17 @@ JavaScript puro, senza dipendenze né fase di compilazione.
 | `export.js` | Genera testo per IA, CSV e JSON |
 | `i18n.js`, `_locales/` | Testi in italiano e in francese |
 | `panel.html`, `panel.css`, `panel.js` | Pannello laterale |
+| `test/` | Test di prestazioni |
+
+### Test di prestazioni
+
+Servono solo Node e Chrome, nessuna dipendenza da installare:
+
+```bash
+node test/perf.js
+```
+
+Il test apre l'estensione in un Chrome temporaneo, la riempie con 1000 e poi 5000 annunci finti e misura apertura del pannello, lavoro per ogni scheda letta, blocchi, ricerca e memoria. Non contatta Subito e non tocca il tuo profilo. Se un limite è superato, termina con un errore. Con `--ext cartella` si misura un'altra versione, per confrontarle. Se Chrome non è nella posizione abituale, indica il percorso con la variabile `CHROME`.
 
 ## Limiti
 
